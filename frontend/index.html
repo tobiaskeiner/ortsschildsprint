@@ -4,14 +4,70 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" sizes="192x192" href="/favicon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ortsschildsprint</title>
+    <title>
+      Ortsschildsprint – Town signs on your cycling route | Ortsschilder auf
+      deiner Radroute
+    </title>
+    <meta
+      name="description"
+      content="Ortsschildsprint finds town signs along your cycling route and adds them to your GPX, TCX or FIT file for navigation. Findet Ortsschilder entlang deiner Radroute und fügt sie deiner Routendatei hinzu."
+    />
+    <link rel="canonical" href="https://ortsschildsprint.com/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Ortsschildsprint" />
+    <meta property="og:url" content="https://ortsschildsprint.com/" />
+    <meta
+      property="og:title"
+      content="Ortsschildsprint – Town signs on your cycling route"
+    />
+    <meta
+      property="og:description"
+      content="Find town signs along your cycling route and add them to your route file for navigation. Ortsschilder entlang deiner Radroute finden."
+    />
+    <meta name="twitter:card" content="summary" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Ortsschildsprint",
+        "url": "https://ortsschildsprint.com/",
+        "applicationCategory": "SportsApplication",
+        "operatingSystem": "Web",
+        "inLanguage": ["de", "en"],
+        "description": "Finds town signs along cycling routes and adds them to GPX, TCX or FIT route files for navigation.",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" }
+      }
+    </script>
     <meta
       name="google-site-verification"
       content="H7poav-lXstZrb7aUQCys-WRVyYTiqprKK66wcRGFvI"
     />
   </head>
   <body>
-    <div id="root"></div>
+    <!-- Static intro for crawlers and slow connections; React replaces it on mount. -->
+    <div id="root">
+      <main
+        style="
+          max-width: 40rem;
+          margin: 4rem auto;
+          padding: 0 1.5rem;
+          font-family: system-ui, sans-serif;
+          line-height: 1.5;
+        "
+      >
+        <h1>Ortsschildsprint</h1>
+        <p lang="en">
+          Find town signs along your cycling route. Choose a GPX, TCX or FIT
+          file, review the detected signs on a map and download an enriched
+          route for your navigation device.
+        </p>
+        <p lang="de">
+          Finde Ortsschilder entlang deiner Radroute. Wähle eine GPX-, TCX- oder
+          FIT-Datei aus, prüfe die gefundenen Schilder auf der Karte und lade
+          die ergänzte Route für dein Navigationsgerät herunter.
+        </p>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
