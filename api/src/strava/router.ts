@@ -33,6 +33,11 @@ import {
 } from "./sessions";
 import { oAuthTokenResponseSchema } from "./types";
 import {
+  activitySummaryLanguages,
+  activitySummaryPresets,
+  isActivitySummaryLanguage,
+} from "../../../shared/activitySummary";
+import {
   processStravaWebhookEvent,
   recordStravaWebhookEvent,
 } from "./webhook-events";
@@ -43,12 +48,19 @@ const webhookPath = "/strava/webhook";
 const OAUTH_STATE_COOKIE = "oss_strava_oauth_state";
 const OAUTH_STATE_TTL_SECONDS = 10 * 60;
 const ACTIVITY_SUMMARY_COOKIE = "oss_strava_activity_summary";
+const ACTIVITY_SUMMARY_LANGUAGE_COOKIE = "oss_strava_activity_summary_language";
 const STRAVA_JSON_REQUEST_BODY_MAX_BYTES = 4 * 1024;
 const STRAVA_WEBHOOK_BODY_MAX_BYTES = 64 * 1024;
 
-const activitySummaryPreferenceSchema = z.object({
-  appendSignSummary: z.boolean(),
-});
+const activitySummaryPreferenceSchema = z
+  .object({
+    appendSignSummary: z.boolean().optional(),
+    summaryPreset: z.enum(activitySummaryPresets).optional(),
+    summaryLanguage: z.enum(activitySummaryLanguages).optional(),
+  })
+  .refine((preference) =>
+    Object.values(preference).some((v) => v !== undefined),
+  );
 
 const cookieOptions = (requestUrl: string, maxAge: number) => ({
   httpOnly: true,
@@ -88,6 +100,9 @@ export const createStravaRouter = () => {
   app.get("/connect", async (c) => {
     assertStravaConfiguration();
     const appendSignSummary = c.req.query("activity_summary") !== "0";
+    // The rider's interface language seeds the summary language of a new
+    // connection; it can be switched on the dashboard afterwards.
+    const summaryLanguage = c.req.query("summary_language");
     const oauthNonce = crypto.randomUUID();
     setCookie(
       c,
@@ -101,6 +116,14 @@ export const createStravaRouter = () => {
       String(appendSignSummary),
       cookieOptions(c.req.url, OAUTH_STATE_TTL_SECONDS),
     );
+    if (isActivitySummaryLanguage(summaryLanguage)) {
+      setCookie(
+        c,
+        ACTIVITY_SUMMARY_LANGUAGE_COOKIE,
+        summaryLanguage,
+        cookieOptions(c.req.url, OAUTH_STATE_TTL_SECONDS),
+      );
+    }
     const authorizationUrl = new URL("https://www.strava.com/oauth/authorize");
     authorizationUrl.search = new URLSearchParams({
       client_id: bindings.STRAVA_CLIENT_ID,
@@ -122,7 +145,14 @@ export const createStravaRouter = () => {
     const cookieNonce = getCookie(c, OAUTH_STATE_COOKIE);
     const appendSignSummary = getCookie(c, ACTIVITY_SUMMARY_COOKIE) !== "false";
     setCookie(c, OAUTH_STATE_COOKIE, "", cookieOptions(c.req.url, 0));
+    const summaryLanguage = getCookie(c, ACTIVITY_SUMMARY_LANGUAGE_COOKIE);
     setCookie(c, ACTIVITY_SUMMARY_COOKIE, "", cookieOptions(c.req.url, 0));
+    setCookie(
+      c,
+      ACTIVITY_SUMMARY_LANGUAGE_COOKIE,
+      "",
+      cookieOptions(c.req.url, 0),
+    );
     if (!code || !stateNonce || stateNonce !== cookieNonce) {
       return c.redirect(`${dashboardPath}?connection=denied`);
     }
@@ -176,6 +206,10 @@ export const createStravaRouter = () => {
       access_token_expires_at: new Date(token.expires_at * 1_000).toISOString(),
       granted_scopes: grantedScopes,
       append_sign_summary: appendSignSummary,
+      // A reconnect keeps the language the rider already chose.
+      ...(!existingAthlete && isActivitySummaryLanguage(summaryLanguage)
+        ? { sign_summary_language: summaryLanguage }
+        : {}),
       updated_at: new Date().toISOString(),
     });
     if (error) return c.redirect(`${dashboardPath}?connection=failed`);
@@ -240,7 +274,8 @@ export const createStravaRouter = () => {
       );
       if (!athleteId) return c.json({ error: "Not connected" }, 401);
 
-      const { appendSignSummary } = c.req.valid("json");
+      const { appendSignSummary, summaryPreset, summaryLanguage } =
+        c.req.valid("json");
       const { data: athlete, error: athleteError } = await supabase
         .from("strava_athletes")
         .select("granted_scopes")
@@ -261,12 +296,20 @@ export const createStravaRouter = () => {
       const { error } = await supabase
         .from("strava_athletes")
         .update({
-          append_sign_summary: appendSignSummary,
+          ...(appendSignSummary === undefined
+            ? {}
+            : { append_sign_summary: appendSignSummary }),
+          ...(summaryPreset === undefined
+            ? {}
+            : { sign_summary_preset: summaryPreset }),
+          ...(summaryLanguage === undefined
+            ? {}
+            : { sign_summary_language: summaryLanguage }),
           updated_at: new Date().toISOString(),
         })
         .eq("athlete_id", athleteId);
       if (error) throw new Error(error.message);
-      return c.json({ appendSignSummary });
+      return c.json({ appendSignSummary, summaryPreset, summaryLanguage });
     },
   );
 

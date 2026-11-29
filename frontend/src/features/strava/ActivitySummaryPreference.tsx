@@ -1,12 +1,30 @@
 import { LocalIcon } from "../../components/LocalIcon";
 import { FormattedMessage, useIntl } from "react-intl";
+import {
+  activitySummaryLanguages,
+  activitySummaryPresets,
+  formatActivitySummary,
+  type ActivitySummaryLanguage,
+  type ActivitySummaryPreset,
+} from "../../../../shared/activitySummary";
+
+// Sample count used to preview each summary text.
+const PREVIEW_SIGN_COUNT = 3;
+
+export interface ActivitySummaryPreferenceChange {
+  appendSignSummary?: boolean;
+  summaryPreset?: ActivitySummaryPreset;
+  summaryLanguage?: ActivitySummaryLanguage;
+}
 
 interface ActivitySummaryPreferenceProps {
   canWriteActivities: boolean;
   error?: string;
   isSaving: boolean;
-  onChange: (appendSignSummary: boolean) => void;
+  onChange: (change: ActivitySummaryPreferenceChange) => void;
   appendSignSummary: boolean;
+  summaryPreset: ActivitySummaryPreset;
+  summaryLanguage: ActivitySummaryLanguage;
 }
 
 export const ActivitySummaryPreference = ({
@@ -15,6 +33,8 @@ export const ActivitySummaryPreference = ({
   error,
   isSaving,
   onChange,
+  summaryLanguage,
+  summaryPreset,
 }: ActivitySummaryPreferenceProps) => {
   const intl = useIntl();
 
@@ -71,7 +91,9 @@ export const ActivitySummaryPreference = ({
                     : "bg-surface-container-highest"
                 }`}
                 disabled={isSaving}
-                onClick={() => onChange(!appendSignSummary)}
+                onClick={() =>
+                  onChange({ appendSignSummary: !appendSignSummary })
+                }
                 role="switch"
                 type="button"
               >
@@ -93,6 +115,100 @@ export const ActivitySummaryPreference = ({
           )}
         </div>
       </div>
+      {canWriteActivities && appendSignSummary && (
+        <div className="mt-4">
+          <div className="flex items-center justify-between gap-3">
+            <h3
+              className="font-headline text-sm font-black text-on-surface"
+              id="activity-summary-text-title"
+            >
+              <FormattedMessage id="strava.preference.text.title" />
+            </h3>
+            <div
+              aria-label={intl.formatMessage({
+                id: "strava.preference.language.label",
+              })}
+              className="flex shrink-0 rounded-full bg-surface-container-high p-0.5"
+              role="radiogroup"
+            >
+              {activitySummaryLanguages.map((language) => {
+                const isSelected = language === summaryLanguage;
+                return (
+                  <button
+                    aria-checked={isSelected}
+                    aria-label={intl.formatMessage({
+                      id: `strava.preference.language.${language}`,
+                    })}
+                    className={`min-h-8 min-w-10 rounded-full px-3 font-headline text-xs font-black uppercase transition-colors hover:cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-surface disabled:cursor-wait ${
+                      isSelected
+                        ? "bg-on-surface text-surface"
+                        : "text-secondary hover:text-on-surface"
+                    }`}
+                    disabled={isSaving}
+                    key={language}
+                    onClick={() =>
+                      !isSelected && onChange({ summaryLanguage: language })
+                    }
+                    role="radio"
+                    type="button"
+                  >
+                    {language}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <div
+            aria-labelledby="activity-summary-text-title"
+            className="mt-3 grid gap-2"
+            role="radiogroup"
+          >
+            {activitySummaryPresets.map((preset) => {
+              const isSelected = preset === summaryPreset;
+              return (
+                <label
+                  className="strava-connect-choice flex cursor-pointer items-center gap-3 rounded-[1rem] px-3.5 py-3 text-on-surface transition-[border-color,background-color] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-town-sign"
+                  data-selected={isSelected}
+                  key={preset}
+                >
+                  <input
+                    checked={isSelected}
+                    className="sr-only"
+                    disabled={isSaving}
+                    name="activity-summary-preset"
+                    onChange={() => onChange({ summaryPreset: preset })}
+                    type="radio"
+                    value={preset}
+                  />
+                  <span
+                    className="min-w-0 flex-1 text-sm leading-snug break-words"
+                    lang={summaryLanguage}
+                  >
+                    {formatActivitySummary(
+                      preset,
+                      summaryLanguage,
+                      PREVIEW_SIGN_COUNT,
+                    )}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
+                      isSelected
+                        ? "border-town-sign bg-town-sign text-[#171716]"
+                        : "border-outline-variant bg-surface-container-lowest"
+                    }`}
+                  >
+                    {isSelected && <LocalIcon name="check" size={13} />}
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+          <p className="mt-2 text-xs text-secondary">
+            <FormattedMessage id="strava.preference.text.hint" />
+          </p>
+        </div>
+      )}
       {!canWriteActivities && (
         <p className="mt-3 text-xs text-secondary">
           <FormattedMessage id="strava.preference.permission" />

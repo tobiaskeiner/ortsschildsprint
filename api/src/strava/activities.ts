@@ -12,6 +12,16 @@ import {
 } from "./client";
 import { StravaReconnectRequiredError } from "./crypto";
 import type { Activity, ActivitySummary } from "./types";
+import {
+  ACTIVITY_SUMMARY_PATTERN,
+  type ActivitySummaryLanguage,
+  type ActivitySummaryPreset,
+  DEFAULT_ACTIVITY_SUMMARY_LANGUAGE,
+  DEFAULT_ACTIVITY_SUMMARY_PRESET,
+  formatActivitySummary,
+  isActivitySummaryLanguage,
+  isActivitySummaryPreset,
+} from "../../../shared/activitySummary";
 
 const ROUTE_COORDINATES_PER_MATCH = 2_000;
 const OUTDOOR_RIDE_TYPES = new Set([
@@ -59,13 +69,18 @@ export const isOutdoorRide = ({
 }: Pick<ActivitySummary, "sport_type" | "trainer" | "manual" | "private">) =>
   OUTDOOR_RIDE_TYPES.has(sportType ?? "") && !trainer && !manual && !isPrivate;
 
+interface SignSummaryStyle {
+  preset: ActivitySummaryPreset;
+  language: ActivitySummaryLanguage;
+}
+
 const appendCollectionSummary = (
   description: string | null,
   newSignCount: number,
+  { preset, language }: SignSummaryStyle,
 ) => {
-  const signLabel = newSignCount === 1 ? "sign" : "signs";
-  const summary = `🪧 Ortsschildsprint: ${newSignCount} new city limit ${signLabel} collected.`;
-  return `${(description ?? "").replace(/\n*🪧 Orts?schildsprint:.*$/s, "").trimEnd()}\n\n${summary}`;
+  const summary = formatActivitySummary(preset, language, newSignCount);
+  return `${(description ?? "").replace(ACTIVITY_SUMMARY_PATTERN, "").trimEnd()}\n\n${summary}`;
 };
 
 const getMatchedOsmIds = async (
@@ -132,14 +147,22 @@ const getProcessedActivity = async (athleteId: number, activityId: number) => {
   return data;
 };
 
-const getAppendSignSummaryPreference = async (athleteId: number) => {
+const getSignSummaryPreference = async (athleteId: number) => {
   const { data, error } = await supabase
     .from("strava_athletes")
-    .select("append_sign_summary")
+    .select("append_sign_summary, sign_summary_preset, sign_summary_language")
     .eq("athlete_id", athleteId)
     .single();
   if (error) throw new Error(error.message);
-  return data.append_sign_summary as boolean;
+  const style: SignSummaryStyle = {
+    preset: isActivitySummaryPreset(data.sign_summary_preset)
+      ? data.sign_summary_preset
+      : DEFAULT_ACTIVITY_SUMMARY_PRESET,
+    language: isActivitySummaryLanguage(data.sign_summary_language)
+      ? data.sign_summary_language
+      : DEFAULT_ACTIVITY_SUMMARY_LANGUAGE,
+  };
+  return { enabled: data.append_sign_summary as boolean, style };
 };
 
 export const getUnprocessedActivityIds = async (
@@ -256,6 +279,7 @@ const updateActivityDescription = async (
   activityId: number,
   activity: Activity,
   newSignCount: number,
+  style: SignSummaryStyle,
 ) => {
   await stravaApi(accessToken, `/activities/${activityId}`, {
     method: "PUT",
@@ -264,6 +288,7 @@ const updateActivityDescription = async (
       description: appendCollectionSummary(
         activity.description ?? null,
         newSignCount,
+        style,
       ),
     }),
   });
@@ -295,8 +320,17 @@ export const processActivity = async (
     skipProcessedCheck = false,
     updateDescription,
   } = options;
+  // Imports never write descriptions, so they skip the preference lookup.
+  const summaryPreference =
+    updateDescription === false
+      ? undefined
+      : await getSignSummaryPreference(athleteId);
   const shouldUpdateDescription =
-    updateDescription ?? (await getAppendSignSummaryPreference(athleteId));
+    updateDescription ?? summaryPreference?.enabled ?? false;
+  const summaryStyle = summaryPreference?.style ?? {
+    preset: DEFAULT_ACTIVITY_SUMMARY_PRESET,
+    language: DEFAULT_ACTIVITY_SUMMARY_LANGUAGE,
+  };
   const existingActivity = skipProcessedCheck
     ? undefined
     : await getProcessedActivity(athleteId, activityId);
@@ -329,6 +363,7 @@ export const processActivity = async (
       activityId,
       activity,
       existingActivity.new_sign_count,
+      summaryStyle,
     );
     await markActivityDescriptionUpdated(activityId);
     return true;
@@ -371,6 +406,7 @@ export const processActivity = async (
       activityId,
       activity,
       completion.new_sign_count,
+      summaryStyle,
     );
     await markActivityDescriptionUpdated(activityId);
   }

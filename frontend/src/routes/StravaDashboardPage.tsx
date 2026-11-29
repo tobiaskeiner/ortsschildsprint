@@ -1,7 +1,10 @@
 import { useState } from "react";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { FormattedMessage, useIntl } from "react-intl";
-import { ActivitySummaryPreference } from "../features/strava/ActivitySummaryPreference";
+import {
+  ActivitySummaryPreference,
+  type ActivitySummaryPreferenceChange,
+} from "../features/strava/ActivitySummaryPreference";
 import { CollectionMap } from "../features/strava/CollectionMap";
 import { CollectionStats } from "../features/strava/CollectionStats";
 import { ConnectStrava } from "../features/strava/ConnectStrava";
@@ -93,9 +96,8 @@ const StravaDashboardPage: React.FC = () => {
   const [isImporting, setIsImporting] = useState(false);
   const [importError, setImportError] = useState<string>();
   const [isSavingPreference, setIsSavingPreference] = useState(false);
-  const [pendingActivitySummary, setPendingActivitySummary] = useState<
-    boolean | undefined
-  >();
+  const [pendingPreference, setPendingPreference] =
+    useState<ActivitySummaryPreferenceChange>();
   const [preferenceError, setPreferenceError] = useState<string>();
 
   const importHistory = async () => {
@@ -119,17 +121,17 @@ const StravaDashboardPage: React.FC = () => {
   };
 
   const updateActivitySummaryPreference = async (
-    appendSignSummary: boolean,
+    change: ActivitySummaryPreferenceChange,
   ) => {
     setIsSavingPreference(true);
-    setPendingActivitySummary(appendSignSummary);
+    setPendingPreference(change);
     setPreferenceError(undefined);
     try {
       const response = await fetch("/api/strava/preferences", {
         method: "PATCH",
         credentials: "include",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ appendSignSummary }),
+        body: JSON.stringify(change),
       });
       if (!response.ok) throw new Error();
       await reloadDashboard();
@@ -139,7 +141,7 @@ const StravaDashboardPage: React.FC = () => {
       );
     } finally {
       setIsSavingPreference(false);
-      setPendingActivitySummary(undefined);
+      setPendingPreference(undefined);
     }
   };
 
@@ -205,15 +207,24 @@ const StravaDashboardPage: React.FC = () => {
           {dashboard.athlete && (
             <ActivitySummaryPreference
               appendSignSummary={
-                pendingActivitySummary ?? dashboard.athlete.append_sign_summary
+                pendingPreference?.appendSignSummary ??
+                dashboard.athlete.append_sign_summary
+              }
+              summaryLanguage={
+                pendingPreference?.summaryLanguage ??
+                dashboard.athlete.sign_summary_language
+              }
+              summaryPreset={
+                pendingPreference?.summaryPreset ??
+                dashboard.athlete.sign_summary_preset
               }
               canWriteActivities={dashboard.athlete.granted_scopes.includes(
                 "activity:write",
               )}
               error={preferenceError}
               isSaving={isSavingPreference}
-              onChange={(appendSignSummary) =>
-                void updateActivitySummaryPreference(appendSignSummary)
+              onChange={(change) =>
+                void updateActivitySummaryPreference(change)
               }
             />
           )}

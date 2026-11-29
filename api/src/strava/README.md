@@ -3,7 +3,10 @@
 The Strava Worker integration lets athletes collect city-limit signs from
 outdoor rides. It stores only signs new to that athlete and displays the
 collection on the dashboard. During connection, athletes choose whether a
-summary is appended to new Strava activities that collect signs.
+summary is appended to new Strava activities that collect signs. On the
+dashboard they can switch between the summary text presets and between English
+and German (`shared/activitySummary.ts`); a new connection starts in the
+interface language.
 
 ## Database migration
 

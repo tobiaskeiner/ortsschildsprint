@@ -11,6 +11,8 @@ const dashboardFixture = (
 ): StravaDashboard => ({
   athlete: {
     append_sign_summary: true,
+    sign_summary_preset: "classic",
+    sign_summary_language: "en",
     display_name: "Ada Rider",
     granted_scopes: ["read", "activity:read_all", "activity:write"],
     profile_image_url: null,
@@ -81,7 +83,7 @@ test.describe("when not connected", () => {
     const connect = page.getByRole("link", { name: /Continue to Strava/ });
     await expect(connect).toHaveAttribute(
       "href",
-      "/api/strava/connect?activity_summary=1",
+      "/api/strava/connect?activity_summary=1&summary_language=en",
     );
 
     await page.getByText("Keep descriptions untouched").click();
@@ -90,13 +92,13 @@ test.describe("when not connected", () => {
     ).toBeChecked();
     await expect(connect).toHaveAttribute(
       "href",
-      "/api/strava/connect?activity_summary=0",
+      "/api/strava/connect?activity_summary=0&summary_language=en",
     );
 
     await page.getByText("Add a sign summary", { exact: true }).click();
     await expect(connect).toHaveAttribute(
       "href",
-      "/api/strava/connect?activity_summary=1",
+      "/api/strava/connect?activity_summary=1&summary_language=en",
     );
   });
 });
@@ -188,6 +190,50 @@ test.describe("when connected", () => {
       page.getByText("Strava activity descriptions are not changed."),
     ).toBeVisible();
     expect(patchBody).toEqual({ appendSignSummary: false });
+  });
+
+  test("switches the summary text and language", async ({ page }) => {
+    const german = dashboardFixture({
+      athlete: { ...dashboardFixture().athlete!, sign_summary_language: "de" },
+    });
+    const sprint = dashboardFixture({
+      athlete: { ...german.athlete!, sign_summary_preset: "sprint" },
+    });
+    await mockDashboard(
+      page,
+      json(dashboardFixture()),
+      json(german),
+      json(sprint),
+    );
+    const patchBodies: unknown[] = [];
+    await page.route("**/api/strava/preferences", async (route) => {
+      patchBodies.push(route.request().postDataJSON());
+      await route.fulfill({ status: 204 });
+    });
+    await page.goto("/strava");
+
+    await expect(
+      page.getByRole("radio", {
+        name: "🪧 Ortsschildsprint: 3 new city limit signs collected.",
+      }),
+    ).toBeChecked();
+
+    await page.getByRole("radio", { name: "German" }).click();
+    await expect(page.getByRole("radio", { name: "German" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    const sprintOption = page.getByRole("radio", {
+      name: "🪧 3 neue Ortsschilder ersprintet! #Ortsschildsprint",
+    });
+    await expect(sprintOption).not.toBeChecked();
+
+    await page.getByText("🪧 3 neue Ortsschilder ersprintet!").click();
+    await expect(sprintOption).toBeChecked();
+    expect(patchBodies).toEqual([
+      { summaryLanguage: "de" },
+      { summaryPreset: "sprint" },
+    ]);
   });
 
   test("reports a preference that could not be saved", async ({ page }) => {

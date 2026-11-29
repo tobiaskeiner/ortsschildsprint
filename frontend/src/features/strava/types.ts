@@ -1,6 +1,13 @@
+import type {
+  ActivitySummaryLanguage,
+  ActivitySummaryPreset,
+} from "../../../../shared/activitySummary";
+
 export interface StravaDashboard {
   athlete: {
     append_sign_summary: boolean;
+    sign_summary_preset: ActivitySummaryPreset;
+    sign_summary_language: ActivitySummaryLanguage;
     display_name: string;
     granted_scopes: string[];
     profile_image_url: string | null;

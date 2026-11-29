@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { FormattedMessage } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 import { LocalIcon } from "../../components/LocalIcon";
 
 export const ConnectStrava = () => {
+  const { locale } = useIntl();
   const [appendSignSummary, setAppendSignSummary] = useState(true);
 
   return (
@@ -98,7 +99,10 @@ export const ConnectStrava = () => {
           </fieldset>
           <a
             className="group mt-6 flex min-h-12 w-full items-center justify-center gap-2 rounded-[1rem] bg-strava-orange px-5 py-3 font-headline text-sm font-black text-white transition-[background-color,transform] hover:cursor-pointer hover:bg-strava-orange-hover active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-strava-orange"
-            href={`/api/strava/connect?activity_summary=${appendSignSummary ? "1" : "0"}`}
+            href={`/api/strava/connect?${new URLSearchParams({
+              activity_summary: appendSignSummary ? "1" : "0",
+              summary_language: locale,
+            }).toString()}`}
           >
             <FormattedMessage id="strava.connect.action" />
             <span className="material-symbols-outlined text-base transition-transform group-hover:translate-x-0.5">

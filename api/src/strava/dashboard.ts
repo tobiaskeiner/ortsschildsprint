@@ -70,7 +70,7 @@ export const getDashboard = async (athleteId: number) => {
     supabase
       .from("strava_athletes")
       .select(
-        "display_name, profile_image_url, append_sign_summary, granted_scopes",
+        "display_name, profile_image_url, append_sign_summary, sign_summary_preset, sign_summary_language, granted_scopes",
       )
       .eq("athlete_id", athleteId)
       .single(),

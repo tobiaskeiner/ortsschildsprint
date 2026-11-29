@@ -52,6 +52,12 @@ export const messages: Record<AppLocale, Record<string, string>> = {
       "Neue Schilder einer Fahrt werden zur Aktivitätsbeschreibung hinzugefügt.",
     "strava.preference.disabled.description":
       "Aktivitätsbeschreibungen auf Strava werden nicht geändert.",
+    "strava.preference.text.title": "Text der Zusammenfassung",
+    "strava.preference.text.hint":
+      "Gilt für künftige Fahrten. Beispiel mit 3 neuen Schildern.",
+    "strava.preference.language.label": "Sprache der Zusammenfassung",
+    "strava.preference.language.en": "Englisch",
+    "strava.preference.language.de": "Deutsch",
     "strava.preference.saving": "Wird gespeichert",
     "strava.preference.on": "An",
     "strava.preference.off": "Aus",
@@ -282,6 +288,12 @@ export const messages: Record<AppLocale, Record<string, string>> = {
       "New signs from a ride are added to its Strava activity description.",
     "strava.preference.disabled.description":
       "Strava activity descriptions are not changed.",
+    "strava.preference.text.title": "Summary text",
+    "strava.preference.text.hint":
+      "Applies to future rides. Shown with 3 new signs as an example.",
+    "strava.preference.language.label": "Summary language",
+    "strava.preference.language.en": "English",
+    "strava.preference.language.de": "German",
     "strava.preference.saving": "Saving",
     "strava.preference.on": "On",
     "strava.preference.off": "Off",
