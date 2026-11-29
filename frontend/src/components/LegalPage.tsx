@@ -12,9 +12,6 @@ const LegalPage: React.FC = () => {
         </h2>
         <p className="font-body">
           Tobias Keiner
-          <br />
-          <br />
-          
         </p>
         <h2 className="font-headline text-2xl text-on-surface font-black">
           <FormattedMessage id="legalnotice.contact" />
