@@ -51,7 +51,7 @@
     "@babel/core": "8.1.4",
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.65.1",
-    "@rolldown/plugin-babel": "0.3.1",
+    "@rolldown/plugin-babel": "0.3.2",
     "@types/babel__core": "7.20.5",
     "@types/node": "26.6.11",
     "@types/rbush": "4.0.0",
